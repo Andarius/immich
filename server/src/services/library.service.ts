@@ -95,6 +95,11 @@ export class LibraryService extends BaseService {
       ignore: library.exclusionPatterns,
     });
 
+    // Match excluded directories themselves (not just their contents) so chokidar won't descend into them.
+    // e.g. **/@eaDir/** only matches files inside @eaDir, not the directory itself.
+    const dirPatterns = library.exclusionPatterns.filter((p) => p.endsWith('/**')).map((p) => p.slice(0, -3));
+    const excludeMatcher = picomatch([...library.exclusionPatterns, ...dirPatterns], { nocase: true });
+
     let _resolve: () => void;
     const ready$ = new Promise<void>((resolve) => (_resolve = resolve));
 
@@ -111,10 +116,6 @@ export class LibraryService extends BaseService {
     };
 
     const deletionHandler = async (path: string) => {
-      if (!matcher(path)) {
-        this.logger.verbose(`Ignoring file unlink event for ${path} in library ${library.id}`);
-        return;
-      }
       this.logger.debug(`File unlink event received for ${path} in library ${library.id}}`);
       await this.jobRepository.queue({
         name: JobName.LibraryRemoveAsset,
@@ -127,6 +128,7 @@ export class LibraryService extends BaseService {
       {
         usePolling: false,
         ignoreInitial: true,
+        ignored: (path: string) => excludeMatcher(path),
         awaitWriteFinish: {
           stabilityThreshold: 5000,
           pollInterval: 1000,

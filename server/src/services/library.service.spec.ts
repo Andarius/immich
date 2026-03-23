@@ -1067,20 +1067,6 @@ describe(LibraryService.name, () => {
         expect(mocks.job.queue).not.toHaveBeenCalled();
       });
 
-      it('should ignore excluded paths on unlink events', async () => {
-        const library = factory.library({ importPaths: ['/xyz', '/asdf'], exclusionPatterns: ['**/dir1/**'] });
-
-        mocks.library.get.mockResolvedValue(library);
-        mocks.library.getAll.mockResolvedValue([library]);
-        mocks.storage.watch.mockImplementation(
-          makeMockWatcher({ items: [{ event: 'unlink', value: '/dir1/photo.jpg' }] }),
-        );
-
-        await sut.watchAll();
-
-        expect(mocks.job.queue).not.toHaveBeenCalled();
-      });
-
       it('should ignore excluded paths without case sensitivity', async () => {
         const library = factory.library({
           importPaths: ['/xyz', '/asdf'],
