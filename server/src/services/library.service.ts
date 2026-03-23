@@ -111,6 +111,10 @@ export class LibraryService extends BaseService {
     };
 
     const deletionHandler = async (path: string) => {
+      if (!matcher(path)) {
+        this.logger.verbose(`Ignoring file unlink event for ${path} in library ${library.id}`);
+        return;
+      }
       this.logger.debug(`File unlink event received for ${path} in library ${library.id}}`);
       await this.jobRepository.queue({
         name: JobName.LibraryRemoveAsset,
